@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Quiz for Lakshmi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#1b1035;
+    --bg-card:#271a4a;
+    --bg-card-2:#2f2058;
+    --gold:#f4c542;
+    --pink:#ff5d8f;
+    --teal:#35d0ba;
+    --cream:#f5f0ff;
+    --muted:#b8abdb;
+    --wrong:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,93,143,0.18), transparent 40%),
+      radial-gradient(circle at 85% 85%, rgba(53,208,186,0.16), transparent 45%),
+      var(--bg-deep);
+    color:var(--cream);
+    font-family:'Space Grotesk', sans-serif;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:40px 16px 80px;
+    overflow-x:hidden;
+  }
+  .stage{
+    width:100%;
+    max-width:640px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--teal);
+    text-align:center;
+    margin-bottom:8px;
+  }
+  h1.title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(28px,6vw,42px);
+    text-align:center;
+    margin:0 0 28px;
+    line-height:1.15;
+  }
+  h1.title em{
+    font-style:italic;
+    color:var(--gold);
+  }
+
+  /* Progress */
+  .progress-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .progress-bar{
+    height:6px;
+    width:100%;
+    background:rgba(245,240,255,0.08);
+    border-radius:99px;
+    overflow:hidden;
+    margin-bottom:22px;
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--pink), var(--gold));
+    border-radius:99px;
+    transition:width .4s ease;
+  }
+
+  /* Question card */
+  .card{
+    background:var(--bg-card);
+    border:1px solid rgba(245,240,255,0.08);
+    border-radius:20px;
+    padding:28px 26px 24px;
+  }
+  .tag{
+    display:inline-block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    padding:4px 10px;
+    border-radius:99px;
+    margin-bottom:14px;
+  }
+  .tag.fact{ background:rgba(244,197,66,0.15); color:var(--gold); }
+
+  .question{
+    font-family:'Fraunces', serif;
+    font-size:clamp(19px,3.4vw,24px);
+    line-height:1.35;
+    margin:0 0 22px;
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .opt{
+    text-align:left;
+    background:var(--bg-card-2);
+    border:1px solid rgba(245,240,255,0.1);
+    color:var(--cream);
+    font-family:'Space Grotesk', sans-serif;
+    font-size:15px;
+    padding:13px 16px;
+    border-radius:12px;
+    cursor:pointer;
+    transition:transform .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .opt:hover:not(:disabled){
+    border-color:var(--gold);
+    transform:translateX(2px);
+  }
+  .opt:disabled{ cursor:default; }
+  .opt.correct{ background:rgba(53,208,186,0.22); border-color:var(--teal); }
+  .opt.wrong{ background:rgba(255,107,107,0.18); border-color:var(--wrong); }
+
+  .next-row{
+    margin-top:20px;
+    display:flex;
+    justify-content:flex-end;
+  }
+  .btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    background:var(--gold);
+    color:#1b1035;
+    border:none;
+    padding:11px 22px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:700;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease;
+  }
+  .btn.show{ opacity:1; pointer-events:auto; }
+  .btn:hover{ filter:brightness(1.08); }
+
+  /* Message board — live letter reveal */
+  .msg-board{
+    margin-top:22px;
+    background:var(--bg-card);
+    border:1px solid rgba(245,240,255,0.08);
+    border-radius:20px;
+    padding:22px 22px 20px;
+  }
+  .msg-board h3{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .sound-toggle{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    background:transparent;
+    border:1px solid rgba(245,240,255,0.18);
+    color:var(--muted);
+    padding:4px 9px;
+    border-radius:99px;
+    cursor:pointer;
+    letter-spacing:.05em;
+  }
+  .sound-toggle.on{ color:var(--teal); border-color:var(--teal); }
+
+  .typewriter-line{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(20px,4.2vw,26px);
+    color:var(--gold);
+    letter-spacing:0.5px;
+    min-height:38px;
+    margin-bottom:18px;
+    white-space:pre-wrap;
+    word-break:break-word;
+  }
+  .typewriter-line .cursor{
+    display:inline-block;
+    width:2px;
+    height:1em;
+    vertical-align:-3px;
+    background:var(--gold);
+    margin-left:2px;
+    animation:blinkCursor .8s steps(2) infinite;
+  }
+  @keyframes blinkCursor{
+    50%{ opacity:0; }
+  }
+
+  .log-list{
+    display:flex;
+    flex-direction:column-reverse;
+    gap:8px;
+    max-height:230px;
+    overflow-y:auto;
+    padding-right:2px;
+  }
+  .log-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:13px;
+    color:var(--cream);
+    background:var(--bg-card-2);
+    border-radius:10px;
+    padding:9px 12px;
+    opacity:0;
+    transform:translateY(6px);
+    animation:rowIn .35s ease forwards;
+  }
+  .log-row .first-letter{
+    color:var(--gold);
+    font-weight:700;
+  }
+  .log-row .log-word{ flex:1; }
+  .log-row .log-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted);
+  }
+  @keyframes rowIn{
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .log-empty{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+    padding:6px 2px;
+  }
+
+  .special-banner{
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%) scale(0.7);
+    background:linear-gradient(135deg, var(--pink), var(--gold));
+    color:#1b1035;
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(20px,5vw,32px);
+    padding:22px 30px;
+    border-radius:18px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,0.45);
+    opacity:0;
+    z-index:50;
+    transition:opacity .35s ease, transform .35s ease;
+    pointer-events:none;
+  }
+  .special-banner.show{
+    opacity:1;
+    transform:translate(-50%,-50%) scale(1);
+  }
+
+  /* Finale */
+  .finale{
+    display:none;
+    text-align:center;
+    padding:40px 10px 10px;
+  }
+  .finale.show{ display:block; }
+  .finale .balloon-row{ font-size:34px; margin-bottom:6px; letter-spacing:6px; }
+  .finale h2{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(26px,7vw,46px);
+    color:var(--gold);
+    margin:6px 0 4px;
+    line-height:1.2;
+  }
+  .finale h2 .msg-letter{
+    display:inline-block;
+    animation:pop .5s ease backwards;
+  }
+  @keyframes pop{
+    0%{ transform:scale(0) translateY(10px); opacity:0; }
+    70%{ transform:scale(1.15) translateY(-4px); opacity:1; }
+    100%{ transform:scale(1) translateY(0); }
+  }
+  .finale p.sub{
+    color:var(--muted);
+    font-family:'Space Grotesk', sans-serif;
+    font-size:15px;
+    margin-top:14px;
+  }
+  .score-pill{
+    display:inline-block;
+    margin-top:18px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    background:var(--bg-card-2);
+    border:1px solid var(--teal);
+    color:var(--teal);
+    padding:8px 16px;
+    border-radius:99px;
+  }
+  canvas#confetti{
+    position:fixed;
+    top:0; left:0;
+    width:100vw; height:100vh;
+    pointer-events:none;
+    z-index:5;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .tile.filled{ animation:none; }
+    .finale h2 .msg-letter{ animation:none; }
+    .log-row{ animation:none; opacity:1; transform:none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+
+<div class="stage">
+  <div class="eyebrow">20 rounds · deeply personal &amp; completely absurd</div>
+  <h1 class="title">A little quiz for not so little <em>Lakshmi</em></h1>
+
+  <div id="quizArea">
+    <div class="progress-row">
+      <span id="qCounter">Question 1 / 20</span>
+      <span id="qStreak">Score: 0</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="card">
+      <span class="tag" id="qTag">Tech</span>
+      <p class="question" id="qText">Loading…</p>
+      <div class="options" id="qOptions"></div>
+      <div class="next-row">
+        <button class="btn" id="nextBtn">Next question →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="msg-board">
+    <h3>
+      <span>Secret message — filling in as you go</span>
+      <button class="sound-toggle on" id="soundToggle">🔊 sound on</button>
+    </h3>
+    <div class="typewriter-line" id="typewriterLine"><span id="typedText"></span><span class="cursor"></span></div>
+    <div class="log-list" id="logList">
+      <div class="log-empty">Answer a question to reveal the first letter…</div>
+    </div>
+  </div>
+
+  <div class="finale" id="finale">
+    <div class="balloon-row">🎈🎉🎈🎂🎈🎉🎈</div>
+    <h2 id="finaleMsg"></h2>
+    <p class="sub">Every answer above was hiding a letter — put them together and, well, there it is.</p>
+    <div class="score-pill" id="finalScore"></div>
+  </div>
+</div>
+
+<script>
+// Each answer's first letter spells: H A P P Y B I R T H D A Y L A K S H M I  (+ !! bonus at the end)
+const questions = [
+  { q:"Things Lakshmi has never had:", opts:["Hangover","Friends","More Friends","Less Friends"], correct:0, specialReveal:"WE ARE ALL YOUR FRIENDS 🎉" },
+  { q:"Favorite genre of movies you like?", opts:["Animated movies","Adult Movies (che)","American movies","Asian Movies"], correct:0, allCorrect:true },
+  { q:"Lakshmi is a ___", opts:["person","washing machine","idol","idle"], correct:0 },
+  { q:"Rajath is a ____", opts:["parson","not rahil","59","not 58"], correct:0 },
+  { q:"What is your favorite question?", opts:["why","How are babies made","When will this end","Is Santa real?"], correct:0, highlightIndex:2 },
+  { q:"Where should I go back to?", opts:["Barampur","from where I came from","INDIA","BHARAT"], correct:0 },
+  { q:"Person is ?", opts:["I","penguin","Tom Cruise","Sai"], correct:0 },
+  { q:"Parson is ?", opts:["rajath","someone","anyone","noone"], correct:0 },
+  { q:"Which forward-pushing force, generated by an aircraft's engines, fights against drag to keep it moving forward?", opts:["Thrust","Lift","Drag","Torque"], correct:0 },
+  { q:"What place can you never leave?", opts:["Hotel California","mind","body","this quiz"], correct:0 },
+  { q:"Which driving technique — deliberately oversteering so the rear wheels lose traction while the driver stays in control — is a favorite stunt on Top Gear?", opts:["Drift","Handbrake turn","Burnout","Powerslide"], correct:0 },
+  { q:"Who is the owner of Woody?", opts:["Andy","Nobody owns Woody","How much woody would a woodchuck chuck","Boe"], correct:0 },
+  { q:"Question favorite your which was?", opts:["yoda","YO da","baby do","kutty yoda"], correct:0 },
+  { q:"Neel aka ?", opts:["Lakshmi","Armstrong","neel-a peel-a","kneel"], correct:0 },
+  { q:"Which insect is a legal, protein-rich pizza topping in several countries and tastes faintly of lemon thanks to the acid it sprays in self-defense?", opts:["Ants","Grasshoppers","Crickets","Mealworms"], correct:0 },
+  { q:"Who is a bitch?", opts:["karma","Girish","Rithvick","Ved"], correct:0 },
+  { q:"_TFU", opts:["S","Q","kyu","Y"], correct:0 },
+  { q:"Which Dunder Mifflin HR rep's love of arts, crafts, and terrible puns makes her Michael Scott's most enduring love interest?", opts:["Holly","Jan","Erin","Pam"], correct:0 },
+  { q:"Which now-retro piece of hardware made a distinctive screeching 'handshake' noise every single time it connected to the early internet?", opts:["Modem","Router","Ethernet cable","Fax machine"], correct:0 },
+  { q:"Which decades-old internet addressing system technically ran out of new addresses back in 2011, forcing a slow global shift to its successor?", opts:["IPv4","DNS","HTTP","TCP"], correct:0 },
+];
+
+const MESSAGE = "HAPPY BIRTHDAY LAKSHMI !!";
+const WORD_GROUPS = [5, 8, 7]; // HAPPY / BIRTHDAY / LAKSHMI — question-driven letters
+const BONUS_LETTERS = ["!", "!"]; // revealed together at the very end
+
+let current = 0;
+let score = 0;
+let soundOn = true;
+
+const qCounter = document.getElementById('qCounter');
+const qStreak = document.getElementById('qStreak');
+const progressFill = document.getElementById('progressFill');
+const qTag = document.getElementById('qTag');
+const qText = document.getElementById('qText');
+const qOptions = document.getElementById('qOptions');
+const nextBtn = document.getElementById('nextBtn');
+const quizArea = document.getElementById('quizArea');
+const finale = document.getElementById('finale');
+const finaleMsg = document.getElementById('finaleMsg');
+const finalScore = document.getElementById('finalScore');
+const typedTextEl = document.getElementById('typedText');
+const logList = document.getElementById('logList');
+const soundToggle = document.getElementById('soundToggle');
+
+// ---- Where a space should be typed before the letter at this question index ----
+const SPACE_BEFORE_INDEX = new Set([5, 13]); // start of "BIRTHDAY" and "LAKSHMI"
+
+function speak(text){
+  if(!soundOn) return;
+  if(!('speechSynthesis' in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.85;
+    u.pitch = 1.05;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* speech not available, fail silently */ }
+}
+
+soundToggle.addEventListener('click', () => {
+  soundOn = !soundOn;
+  soundToggle.textContent = soundOn ? '🔊 sound on' : '🔈 sound off';
+  soundToggle.classList.toggle('on', soundOn);
+  if(!soundOn && 'speechSynthesis' in window){
+    window.speechSynthesis.cancel();
+  }
+});
+
+function revealLetter(qIndex, letter, word, hlIndex){
+  const idx = hlIndex || 0;
+
+  // Step 1: the answer lands on the board first
+  const empty = logList.querySelector('.log-empty');
+  if(empty) empty.remove();
+
+  const wrapped = word.slice(0, idx) + `<span class="first-letter">${word.charAt(idx)}</span>` + word.slice(idx+1);
+
+  const row = document.createElement('div');
+  row.className = 'log-row';
+  row.innerHTML = `
+    <span class="log-num">${qIndex+1}.</span>
+    <span class="log-word">${wrapped}</span>
+  `;
+  logList.prepend(row);
+
+  // Step 2: read the full answer out loud
+  speak(word);
+
+  // Step 3: the message types the letter in, cursor blinking as it goes
+  setTimeout(() => {
+    if(SPACE_BEFORE_INDEX.has(qIndex)){
+      typedTextEl.textContent += ' ';
+    }
+    typedTextEl.textContent += letter;
+  }, 550);
+}
+
+function showSpecialBanner(text){
+  const banner = document.createElement('div');
+  banner.className = 'special-banner';
+  banner.textContent = text;
+  document.body.appendChild(banner);
+  requestAnimationFrame(() => banner.classList.add('show'));
+  setTimeout(() => {
+    banner.classList.remove('show');
+    setTimeout(() => banner.remove(), 400);
+  }, 1800);
+}
+
+function revealBonus(){
+  setTimeout(() => {
+    typedTextEl.textContent += ' ' + BONUS_LETTERS.join('');
+  }, 200);
+}
+
+function loadQuestion(){
+  const item = questions[current];
+  qCounter.textContent = `Question ${current+1} / ${questions.length}`;
+  qStreak.textContent = `Score: ${score}`;
+  progressFill.style.width = `${(current/questions.length)*100}%`;
+
+  qTag.textContent = 'Weird but true';
+  qTag.className = 'tag fact';
+  qText.textContent = item.q;
+
+  qOptions.innerHTML = '';
+  item.opts.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => selectAnswer(idx, btn));
+    qOptions.appendChild(btn);
+  });
+
+  nextBtn.classList.remove('show');
+}
+
+function selectAnswer(idx, btnEl){
+  const item = questions[current];
+  const allBtns = Array.from(qOptions.querySelectorAll('.opt'));
+  allBtns.forEach(b => b.disabled = true);
+
+  if(item.allCorrect){
+    btnEl.classList.add('correct');
+    score++;
+  } else if(idx === item.correct){
+    btnEl.classList.add('correct');
+    score++;
+  } else {
+    btnEl.classList.add('wrong');
+    allBtns[item.correct].classList.add('correct');
+  }
+
+  const correctWord = item.opts[item.correct];
+  const hlIndex = item.highlightIndex || 0;
+  const letter = correctWord.charAt(hlIndex).toUpperCase();
+  revealLetter(current, letter, correctWord, hlIndex);
+
+  if(item.specialReveal){
+    showSpecialBanner(item.specialReveal);
+  }
+
+  qStreak.textContent = `Score: ${score}`;
+  nextBtn.classList.add('show');
+}
+
+nextBtn.addEventListener('click', () => {
+  current++;
+  if(current >= questions.length){
+    finishQuiz();
+  } else {
+    loadQuestion();
+  }
+});
+
+function finishQuiz(){
+  progressFill.style.width = '100%';
+  quizArea.style.display = 'none';
+  finale.classList.add('show');
+  finalScore.textContent = `You scored ${score} / ${questions.length}`;
+
+  revealBonus();
+
+  finaleMsg.innerHTML = '';
+  let delay = 0;
+  for(const ch of MESSAGE){
+    const span = document.createElement('span');
+    span.className = 'msg-letter';
+    span.style.animationDelay = `${delay}s`;
+    span.textContent = ch === ' ' ? '\u00A0' : ch;
+    finaleMsg.appendChild(span);
+    delay += 0.045;
+  }
+
+  setTimeout(() => speak("Happy birthday, Lakshmi!"), 500);
+  launchConfetti();
+}
+
+// Lightweight confetti
+function launchConfetti(){
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#f4c542','#ff5d8f','#35d0ba','#f5f0ff'];
+  const pieces = Array.from({length:140}, () => ({
+    x: Math.random()*canvas.width,
+    y: -20 - Math.random()*canvas.height*0.5,
+    size: 5 + Math.random()*6,
+    speedY: 2 + Math.random()*3,
+    speedX: (Math.random()-0.5)*2,
+    rot: Math.random()*360,
+    rotSpeed: (Math.random()-0.5)*8,
+    color: colors[Math.floor(Math.random()*colors.length)]
+  }));
+
+  let frame = 0;
+  const maxFrames = 420;
+
+  function draw(){
+    frame++;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p => {
+      p.y += p.speedY;
+      p.x += p.speedX;
+      p.rot += p.rotSpeed;
+      if(p.y > canvas.height + 20){
+        p.y = -20;
+        p.x = Math.random()*canvas.width;
+      }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot * Math.PI/180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+      ctx.restore();
+    });
+    if(frame < maxFrames){
+      requestAnimationFrame(draw);
+    } else {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+    }
+  }
+  draw();
+}
+
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confetti');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+loadQuestion();
+</script>
+
+</body>
+</html>
